@@ -129,6 +129,16 @@ svg{display:block}
 .by a.nm{border-bottom:1px solid transparent;min-width:0}.by a.nm:hover{border-color:var(--text)}
 .by .ico{width:28px;height:28px;display:grid;place-items:center;flex:none}
 .concept{margin:16px 0 0;padding-left:clamp(0px,5vw,40px);padding-right:14px;letter-spacing:.12em;line-height:2;color:var(--text);max-height:10em;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a89a8c rgba(0,0,0,.4)}
+.concept.long{max-height:5.8em;overflow:hidden;cursor:pointer;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.tag.cbtn{cursor:pointer;display:inline-flex;align-items:center;gap:.5em}
+.tag.cbtn svg{width:.7em;height:.7em;fill:currentColor}
+.ccmore{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0 clamp(0px,5vw,40px);padding:7px 18px;border-radius:999px;border:1.5px solid rgba(243,217,189,.5);color:var(--text);letter-spacing:.12em;font-size:.9rem}
+.cm{position:fixed;inset:0;z-index:95;background:rgba(10,7,5,.72);display:grid;place-items:center;padding:clamp(14px,4vw,32px);overscroll-behavior:contain}
+.cm-card{position:relative;background:linear-gradient(#fbe9d6,#f2d9bf);color:var(--ink);border-radius:26px;width:min(100%,640px);max-height:min(78vh,720px);display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden}
+.cm-h{padding:22px 60px 8px 24px}
+.cm-h .tag{margin:0;font-size:1.15rem}
+.cm-body{overflow-y:auto;overscroll-behavior:contain;padding:6px 24px 26px;letter-spacing:.1em;line-height:2;scrollbar-width:thin;scrollbar-color:#a8896a rgba(0,0,0,.08)}
+.cm-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(43,31,23,.1);color:var(--ink);display:grid;place-items:center}
 .concept::-webkit-scrollbar{width:10px}
 .concept::-webkit-scrollbar-track{background:rgba(0,0,0,.4);border-radius:6px}
 .concept::-webkit-scrollbar-thumb{background:#a89a8c;border-radius:6px}
@@ -522,6 +532,7 @@ svg{display:block}
 <nav class="drawer" id="drawer" aria-label="主選單" aria-hidden="true"></nav>
 <div class="lb" id="lb" role="dialog" aria-label="作品放大檢視"><button type="button" data-act="lbclose" aria-label="關閉"></button><img alt="" draggable="false"><div class="lb-ctl"><button type="button" data-act="zout" aria-label="縮小">−</button><button type="button" data-act="zreset" aria-label="還原大小">還原</button><button type="button" data-act="zin" aria-label="放大">+</button></div><button type="button" class="lb-nav prev" data-act="lbprev" aria-label="上一張" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="lb-nav next" data-act="lbnext" aria-label="下一張" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><span class="lb-n" hidden></span></div>
 
+<div class="cm" id="cm" role="dialog" aria-modal="true" aria-label="創作理念" hidden><div class="cm-card"><button type="button" class="cm-x" data-act="cmclose" aria-label="關閉"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="cm-h"><h3 class="tag">創作理念</h3></div><div class="cm-body" id="cmb"></div></div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="提示" hidden><div class="mb"></div></div>
 
 <script>
@@ -660,7 +671,7 @@ function viewWork(w){
    '<div class="info"><div class="metar"><b>媒材</b><span>'+h(w.medium)+'</span><b>尺寸</b><span>'+h(w.size)+'</span></div>'+
    '<div class="titlerow"><span class="tag num">'+h(w.id)+'</span><h1>'+h(w.title)+'</h1>'+
    '<p class="by"><span>創作者</span><i class="bar"></i><a class="nm" href="#artist-'+h(a.artist_id)+'">'+h(a.name)+'</a><a class="ico" href="#artist-'+h(a.artist_id)+'" aria-label="前往 '+h(a.name)+' 的創作者資料">'+I.link+'</a></p></div>'+
-   '<hr class="dash"><h2 class="tag">創作理念</h2><p class="concept">'+nl(w.concept)+'</p></div>'+
+   '<hr class="dash"><h2 class="tag" id="ctag">創作理念</h2><p class="concept" id="cc">'+nl(w.concept)+'</p></div>'+
    (others.length?'<div class="more-wrap"><hr class="dash"><div class="sec-head"><h2 class="tag">同作者其他作品</h2><a class="more" href="#artist-'+h(a.artist_id)+'">查看更多'+I.right+'</a></div>'+
    '<div class="row3">'+others.slice(0,3).map(thumbHTML).join("")+'</div></div>':'')+
    '</article></div>';
@@ -865,7 +876,7 @@ function viewNF(id){
 var app=document.getElementById("app"),ENTRY={href:"#works",label:"返回探索作品",y:0},prevKey="";
 function route(){
   var r=(location.hash||"#home").slice(1), m, html, key="home";
-  closeMenu();closeModal();buildDrawer();document.getElementById("sbar").hidden=true;
+  closeMenu();closeModal();closeCM();buildDrawer();document.getElementById("sbar").hidden=true;
   var focus="",y0=window.scrollY,pk=prevKey;
   if(r==="home"||r===""){html='';key="home"}
   else if((m=r.match(/^work-(\d+)$/))){var w=byId(m[1]);html=w?viewWork(w):viewNF(m[1]);key="work"}
@@ -893,7 +904,7 @@ function route(){
   if(focus){var el=document.getElementById("artist-"+focus);if(el)setTimeout(function(){el.scrollIntoView({block:"start"})},30)}else if(key==="works"&&pk==="work"&&ENTRY.y)window.scrollTo(0,ENTRY.y);else window.scrollTo(0,0);
   var q=document.querySelector("#app input[inputmode]");if(q&&key==="nf")q.focus({preventScroll:true});
   if(key==="about")watchTorn(app);
-  if(key==="work"){fitMeta();initWork()}
+  if(key==="work"){fitMeta();initWork();fitConcept()}
   prevKey=key;
   if(key==="artists")fitNames();
   if(key==="egg")initEgg();
@@ -933,11 +944,13 @@ document.addEventListener("click",function(e){
   if(e.target===scrim){closeMenu();return}
   if(e.target===modal){closeModal();return}
   if(e.target===lb){if(Z.s<1.02&&!Z.moved)closeLB();return}
+  if(e.target===cmEl){closeCM();return}
   var b=e.target.closest("[data-act]");if(!b)return;var act=b.getAttribute("data-act");
   if(act==="menu"){drawer.classList.add("on");scrim.classList.add("on");drawer.setAttribute("aria-hidden","false");b.setAttribute("aria-expanded","true")}
   else if(act==="sbar"){var s=document.getElementById("sbar");s.hidden=!s.hidden;b.setAttribute("aria-expanded",String(!s.hidden));if(!s.hidden)document.getElementById("q-top").focus()}
   else if(act==="zoom"){LB.list=[];openLB(b.getAttribute("data-src"),b.getAttribute("data-lo"));lbSync()}
   else if(act==="zoomcur"){var im=[].slice.call(document.querySelectorAll('#gs img'));LB.list=im.map(function(e){return {src:e.getAttribute('data-src'),lo:e.getAttribute('src')}});LB.i=gsCur();openLB(LB.list[LB.i].src,LB.list[LB.i].lo);lbSync()}
+  else if(act==="concept")openCM();else if(act==="cmclose")closeCM();
   else if(act==="lbprev")lbGo(-1);else if(act==="lbnext")lbGo(1);
   else if(act==="gsprev"||act==="gsnext"){var gg2=document.getElementById('gs');gg2.scrollBy({left:(act==="gsnext"?1:-1)*gg2.clientWidth,behavior:'smooth'})}
   else if(act==="zin")zoomBy(1.5);
@@ -955,7 +968,8 @@ document.addEventListener("click",function(e){
 document.addEventListener("change",function(e){
   if(e.target.id==="f-artist"||e.target.id==="f-type"){filt.artist=document.getElementById("f-artist").value;filt.type=document.getElementById("f-type").value;document.getElementById("grid").innerHTML=gridHTML()}
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeLB();closeMenu();closeModal()}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeLB();closeMenu();closeModal();closeCM()}
+  if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.id==="ctag"&&e.target.getAttribute("data-act")){e.preventDefault();openCM()}
   if(lb.classList.contains("on")){if(e.key==="ArrowLeft")lbGo(-1);else if(e.key==="ArrowRight")lbGo(1);else if(e.key==="+"||e.key==="=")zoomBy(1.5);else if(e.key==="-")zoomBy(1/1.5);else if(e.key==="0")zReset(true)}});
 lb.querySelector('button').innerHTML=I.close;
 
@@ -1040,6 +1054,17 @@ function showModal(t,msg,links){
     '<button type="button" class="mx" data-act="mclose">知道了</button>';
   modal.hidden=false}
 function closeModal(){modal.hidden=true}
+var cmEl=document.getElementById("cm");
+function openCM(){var c=document.getElementById("cc");if(!c)return;document.getElementById("cmb").innerHTML=c.innerHTML;cmEl.hidden=false;document.body.style.overflow="hidden";document.getElementById("cmb").scrollTop=0}
+function closeCM(){if(cmEl.hidden)return;cmEl.hidden=true;document.body.style.overflow=""}
+function fitConcept(){var c=document.getElementById("cc"),t=document.getElementById("ctag");if(!c)return;
+  var run=function(){if(!document.body.contains(c))return;c.classList.remove("long");t.classList.remove("cbtn");t.removeAttribute("data-act");t.removeAttribute("role");t.removeAttribute("tabindex");t.textContent="創作理念";
+    var m=document.getElementById("ccm");if(m)m.remove();
+    if(c.scrollHeight>c.clientHeight+2){c.classList.add("long");c.setAttribute("data-act","concept");
+      t.classList.add("cbtn");t.setAttribute("data-act","concept");t.setAttribute("role","button");t.setAttribute("tabindex","0");t.innerHTML='創作理念<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l9 6-9 6z"/></svg>';
+      c.insertAdjacentHTML("afterend",'<button type="button" id="ccm" class="ccmore" data-act="concept">閱讀全文</button>')}else c.removeAttribute("data-act")};
+  run();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run)}
+window.addEventListener("resize",function(){if(document.getElementById("cc"))fitConcept()});
 function eggEnd(){showModal('彩蛋結束囉','可以到「關於展覽」跟「展覽之後」去看內容',[['#about','關於展覽'],['#after','展覽之後']])}
 function tornBox(n,a,seed){var s=seed,r=function(){s=(s*9301+49297)%233280;return s/233280},p=[],i;
   for(i=0;i<=n;i++)p.push((i/n*100).toFixed(1)+'% '+(r()*a).toFixed(1)+'%');
